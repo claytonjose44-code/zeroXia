@@ -1,0 +1,31 @@
+﻿name: Build ZeroX XInput AI UF2
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar toolchain ARM e CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi build-essential python3 pkg-config libusb-1.0-0-dev
+      - name: Baixar Pico SDK 2.0.0
+        run: |
+          git clone --depth 1 --branch 2.0.0 https://github.com/raspberrypi/pico-sdk.git
+          cd pico-sdk && git submodule update --init --depth 1 lib/tinyusb
+      - name: Compilar firmware (.uf2)
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        run: |
+          mkdir build && cd build
+          cmake -DPICO_BOARD=pico ..
+          make -j$(nproc)
+      - name: Publicar artefato UF2
+        uses: actions/upload-artifact@v4
+        with:
+          name: zerox-xinput-ai-uf2
+          path: build/zerox_xinput_ai.uf2
